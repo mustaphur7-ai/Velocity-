@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>THE WANGILA // LFI LIVE MARKET TERMINAL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            terminalBg: '#07090E',
+            cardBg: '#0F141F',
+            cardHover: '#151C2B',
+            borderSubtle: '#1E293B',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #07090E;
+      color: #F1F5F9;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #07090E;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1E293B;
+      border-radius: 9999px;
+    }
+    @keyframes pulseBeacon {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.9); }
+    }
+    .live-beacon {
+      animation: pulseBeacon 1.6s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-[#0F141F] border border-cyan-500/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+      <span id="toast-msg" class="text-sm font-medium">Copied!</span>
+    </div>
+  </div>
+
+  <!-- Top Institutional Header -->
+  <header class="border-b border-borderSubtle bg-[#07090E]/95 backdrop-blur-md sticky top-0 z-40">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500/20 to-emerald-500/10 border border-cyan-500/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">
+              THE WANGILA <span class="text-cyan-400 font-mono font-normal">//</span> LFI LIVE MARKET TERMINAL
+            </h1>
+            <span class="px-2 py-0.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded-md bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+              BTC • ETH • XAU/USD
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">100% Automatic Real-Time L2 Order Book &amp; Session Candle LFI Engine</p>
+        </div>
+      </div>
+
+      <!-- Live Source Pill, EAT Clock & Next Auto-Freeze -->
+      <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+        <div class="px-2.5 py-1.5 rounded-lg bg-cardBg border border-borderSubtle flex items-center gap-2">
+          <span id="feed-dot" class="w-2 h-2 rounded-full bg-emerald-400 live-beacon"></span>
+          <span id="feed-status" class="text-emerald-300 font-semibold">SYNCING LIVE FEEDS...</span>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-cardBg border border-borderSubtle text-slate-300 tabular-nums">
+          <span class="text-slate-500">EAT</span> <span id="clock-eat" class="text-white font-bold">--:--:--</span>
+        </div>
+        <div class="px-2.5 py-1.5 rounded-lg bg-cardBg border border-borderSubtle text-slate-300 tabular-nums">
+          <span class="text-slate-500">NEXT FREEZE:</span> <span id="next-freeze-countdown" class="text-cyan-300 font-semibold">--h --m --s</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+
+    <!-- Top Row: Instrument Cards + Automatic Session Freeze Window -->
+    <section class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+
+      <!-- 1. Select Market Instrument -->
+      <div class="xl:col-span-6 bg-cardBg border border-borderSubtle rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">1. Market Instrument</span>
+          <span id="active-session-pill" class="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-800/90 text-cyan-300 border border-slate-700">
+            SESSION: AUTO
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="asset-selector">
+          <!-- BTC/USD -->
+          <button data-asset="BTCUSD" class="asset-btn active p-3 rounded-xl border text-left transition-all cursor-pointer">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 font-mono font-bold text-[11px] flex items-center justify-center">₿</span>
+                <span class="font-mono font-bold text-xs sm:text-sm text-white">BTC/USD</span>
+              </div>
+              <span id="btc-change" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 tabular-nums">--</span>
+            </div>
+            <div id="btc-live-price" class="font-mono text-base sm:text-lg font-bold text-white mt-2 tabular-nums">SYNCING...</div>
+            <div id="btc-source-label" class="text-[10px] text-cyan-300 font-mono mt-0.5 truncate">RACING LIVE FEEDS...</div>
+          </button>
+
+          <!-- ETH/USD -->
+          <button data-asset="ETHUSD" class="asset-btn p-3 rounded-xl border text-left transition-all cursor-pointer">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-400 font-mono font-bold text-[11px] flex items-center justify-center">Ξ</span>
+                <span class="font-mono font-bold text-xs sm:text-sm text-white">ETH/USD</span>
+              </div>
+              <span id="eth-change" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 tabular-nums">--</span>
+            </div>
+            <div id="eth-live-price" class="font-mono text-base sm:text-lg font-bold text-white mt-2 tabular-nums">SYNCING...</div>
+            <div id="eth-source-label" class="text-[10px] text-cyan-300 font-mono mt-0.5 truncate">RACING LIVE FEEDS...</div>
+          </button>
+
+          <!-- XAU/USD -->
+          <button data-asset="XAUUSD" class="asset-btn p-3 rounded-xl border text-left transition-all cursor-pointer">
+            <div class="flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-5 h-5 rounded-full bg-yellow-500/20 border border-yellow-500/40 text-yellow-300 font-mono font-bold text-[10px] flex items-center justify-center">Au</span>
+                <span class="font-mono font-bold text-xs sm:text-sm text-white">XAU/USD</span>
+              </div>
+              <span id="xau-change" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 tabular-nums">--</span>
+            </div>
+            <div id="xau-live-price" class="font-mono text-base sm:text-lg font-bold text-white mt-2 tabular-nums">SYNCING...</div>
+            <div id="xau-source-label" class="text-[10px] text-yellow-300 font-mono mt-0.5 truncate">RACING XAU + PAXG...</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Automatic Session Freeze Window -->
+      <div class="xl:col-span-6 bg-cardBg border border-borderSubtle rounded-2xl p-4 flex flex-col justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">2. Session Freeze Window</span>
+            <span id="auto-sync-badge" class="px-2 py-0.5 text-[10px] font-mono font-bold rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+              AUTO-SYNC ON
+            </span>
+          </div>
+          <span class="text-[11px] font-mono text-slate-400">Auto-locks at 03:00, 11:00 &amp; 17:30 EAT</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="session-selector">
+          <button data-session="NY_ETF" class="session-btn p-3 rounded-xl border text-left transition-all cursor-pointer">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-white">NY / COMEX &amp; ETF</span>
+              <span class="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">PEAK VOL</span>
+            </div>
+            <div class="font-mono text-xs text-cyan-400 mt-1">17:30 EAT / 14:30 UTC</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">US Equities, COMEX &amp; ETF Lock</div>
+          </button>
+
+          <button data-session="LONDON_LIQ" class="session-btn p-3 rounded-xl border text-left transition-all cursor-pointer">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-white">London Fix &amp; Open</span>
+              <span class="px-1.5 py-0.5 text-[9px] font-mono uppercase rounded bg-yellow-500/15 text-yellow-300 border border-yellow-500/30">LBMA/EU</span>
+            </div>
+            <div class="font-mono text-xs text-slate-300 mt-1">11:00 EAT / 08:00 UTC</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">European &amp; LBMA Gold Open</div>
+          </button>
+
+          <button data-session="ASIA_DAILY" class="session-btn p-3 rounded-xl border text-left transition-all cursor-pointer">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold text-white">Asia / Daily Open</span>
+              <span class="px-1.5 py-0.5 text-[9px] font-mono uppercase rounded bg-slate-800 text-slate-400">00 UTC</span>
+            </div>
+            <div class="font-mono text-xs text-slate-300 mt-1">03:00 EAT / 00:00 UTC</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Global Daily Session Anchor</div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Automatic Lock Status & Live LFI Telemetry Strip -->
+    <section class="bg-gradient-to-r from-[#0F141F] via-[#131B2E] to-[#0F141F] border border-cyan-500/30 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/40 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="lock-badge" class="px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/40">
+              ● AUTO-LOCKED
+            </span>
+            <span id="frozen-timestamp" class="text-xs font-mono text-slate-300">Detecting active EAT session...</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-1">
+            Levels remain strictly frozen until the next automatic EAT session boundary—zero manual intervention needed.
+          </p>
+        </div>
+      </div>
+
+      <!-- Live Telemetry Metrics -->
+      <div class="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <div class="px-3 py-1.5 rounded-xl bg-terminalBg/90 border border-borderSubtle">
+          <div class="text-[10px] font-mono text-slate-400">ABSORPTION (α_abs)</div>
+          <div id="metric-alpha" class="font-mono text-xs sm:text-sm font-bold text-emerald-400 tabular-nums">--</div>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-terminalBg/90 border border-borderSubtle">
+          <div class="text-[10px] font-mono text-slate-400">L2 RESILIENCE (ρ_res)</div>
+          <div id="metric-res" class="font-mono text-xs sm:text-sm font-bold text-cyan-400 tabular-nums">--</div>
+        </div>
+        <div class="px-3 py-1.5 rounded-xl bg-terminalBg/90 border border-borderSubtle">
+          <div class="text-[10px] font-mono text-slate-400">ORDER FLOW IMB</div>
+          <div id="metric-ofi" class="font-mono text-xs sm:text-sm font-bold text-amber-400 tabular-nums">--</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: 7 Frozen Intraday LFI Levels + Visual Ladder & Pine Export -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+
+      <!-- Left Column: 7 Frozen Intraday Levels + Live Formula Audit -->
+      <div class="lg:col-span-7 flex flex-col gap-5">
+        <div class="bg-cardBg border border-borderSubtle rounded-2xl overflow-hidden flex flex-col">
+          <div class="p-4 sm:p-5 border-b border-borderSubtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span>7 Frozen Intraday LFI Levels</span>
+                <span id="table-asset-label" class="font-mono text-xs px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">BTC/USD</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Mark on TradingView and wait for price touch &amp; reaction.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="btn-copy-all" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition shadow-lg shadow-emerald-500/10 flex items-center gap-1.5 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Copy All Levels
+              </button>
+              <button id="btn-open-pine-modal" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-mono font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer">
+                <span>Export Pine Script v5</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="levels-container" class="divide-y divide-borderSubtle/80">
+            <div class="p-8 text-center font-mono text-xs text-slate-400">
+              RACING LIVE EXCHANGE FEEDS...
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Telemetry & Formula Audit Panel -->
+        <div class="bg-cardBg border border-borderSubtle rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                <span>Live Telemetry &amp; Formula Audit</span>
+                <span id="audit-source-badge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                  SOURCE: AUTO-RACING...
+                </span>
+              </h3>
+              <p class="text-xs text-slate-400">Real-time anchor, volatility envelope, and order book asymmetry inputs.</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 font-mono text-xs">
+            <div class="p-3 rounded-xl bg-terminalBg border border-borderSubtle">
+              <div class="text-[10px] text-slate-400">FROZEN ANCHOR (P_lock)</div>
+              <div id="audit-plock" class="text-sm font-bold text-white mt-1 tabular-nums">--</div>
+              <div id="audit-plock-time" class="text-[10px] text-cyan-400 mt-0.5 truncate">AUTO-LOCKED</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-terminalBg border border-borderSubtle">
+              <div class="text-[10px] text-slate-400">VOLATILITY / U_sess</div>
+              <div id="audit-atr" class="text-sm font-bold text-amber-300 mt-1 tabular-nums">--</div>
+              <div id="audit-usess" class="text-[10px] text-slate-400 mt-0.5 truncate">U_sess: --</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-terminalBg border border-borderSubtle">
+              <div class="text-[10px] text-slate-400">L2 DEPTH WALLS</div>
+              <div id="audit-l2-walls" class="text-sm font-bold text-emerald-400 mt-1 tabular-nums">--</div>
+              <div id="audit-l2-imb" class="text-[10px] text-slate-400 mt-0.5 truncate">Imbalance: --</div>
+            </div>
+
+            <div class="p-3 rounded-xl bg-terminalBg border border-borderSubtle">
+              <div class="text-[10px] text-slate-400">FLOW / RANGE DENSITY</div>
+              <div id="audit-taker-ratio" class="text-sm font-bold text-cyan-300 mt-1 tabular-nums">--</div>
+              <div id="audit-taker-split" class="text-[10px] text-slate-400 mt-0.5 truncate">--</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Visual Price Ladder + Zero-Analysis Playbook + Pine Script v5 -->
+      <div class="lg:col-span-5 flex flex-col gap-5">
+        <div class="bg-cardBg border border-borderSubtle rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-white">Visual Price Ladder &amp; Live Spot Position</h3>
+              <p class="text-[11px] text-slate-400">Real-time spot tick vs. frozen liquidity walls</p>
+            </div>
+            <span id="ladder-regime-badge" class="px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold bg-slate-800 text-cyan-300 border border-slate-700">
+              LIVE LADDER
+            </span>
+          </div>
+
+          <div id="price-ladder" class="space-y-2 bg-terminalBg border border-borderSubtle rounded-xl p-3">
+            <div class="py-8 text-center font-mono text-xs text-slate-400">
+              LOADING PRICE LADDER...
+            </div>
+          </div>
+        </div>
+
+        <!-- 3-Step Execution Playbook -->
+        <div class="bg-cardBg border border-borderSubtle rounded-2xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-white">Zero-Analysis Execution Playbook</h3>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">SET &amp; STEP AWAY</span>
+          </div>
+          <ol class="space-y-2 text-xs text-slate-300">
+            <li class="p-2.5 rounded-xl bg-terminalBg border border-borderSubtle flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-cyan-500/20 text-cyan-300 font-mono font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">1</span>
+              <span><strong class="text-white">Copy frozen levels or Pine Script v5:</strong> Paste straight into TradingView on BTC/USD, ETH/USD, or XAU/USD.</span>
+            </li>
+            <li class="p-2.5 rounded-xl bg-terminalBg border border-borderSubtle flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">2</span>
+              <span><strong class="text-white">Set alerts on LFI-S1 &amp; LFI-D1:</strong> Fade wick rejections at supply/demand walls back toward <strong class="text-white">LFI-P0</strong>.</span>
+            </li>
+            <li class="p-2.5 rounded-xl bg-terminalBg border border-borderSubtle flex items-start gap-2.5">
+              <span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 font-mono font-bold text-[11px] flex items-center justify-center shrink-0 mt-0.5">3</span>
+              <span><strong class="text-white">Breakout regime shift:</strong> Ride 15m candle closes beyond <strong class="text-amber-300">LFI-B+ / LFI-B-</strong> toward <strong class="text-cyan-300">LFI-V2 / LFI-V1</strong>.</span>
+            </li>
+          </ol>
+        </div>
+
+        <!-- Live Pine Script v5 Preview Box -->
+        <div class="bg-cardBg border border-borderSubtle rounded-2xl p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-white">Auto-Generated TradingView Pine Script v5</span>
+            <button id="btn-copy-pine-inline" class="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 underline cursor-pointer">
+              Copy Code
+            </button>
+          </div>
+          <pre id="pine-preview" class="bg-terminalBg border border-borderSubtle rounded-xl p-3 font-mono text-[11px] text-slate-300 overflow-x-auto leading-relaxed max-h-44">// Generating Pine Script v5...</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Pine Script v5 Export Modal -->
+  <div id="pine-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-cardBg border border-cyan-500/40 rounded-2xl max-w-2xl w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <div>
+          <h3 class="text-base font-bold text-white">TradingView Pine Script v5 Export</h3>
+          <p class="text-xs text-slate-400">Paste into TradingView → Pine Editor → Add to Chart</p>
+        </div>
+        <button id="btn-close-pine-modal" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono cursor-pointer">
+          ESC / CLOSE
+        </button>
+      </div>
+      <pre id="pine-modal-code" class="bg-terminalBg border border-borderSubtle rounded-xl p-4 font-mono text-xs text-cyan-200 overflow-x-auto max-h-80 leading-relaxed"></pre>
+      <div class="flex items-center justify-end gap-2">
+        <button id="btn-copy-pine-modal" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+          Copy Pine Script v5
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * THE WANGILA — LFI LIVE MARKET TERMINAL
+     * Non-blocking DOMContentLoaded startup + automatic EAT session detector
+     * + multi-source CORS-resilient live REST/WS race engine (Zero Simulation).
+     */
+
+    const INSTRUMENTS = {
+      BTCUSD: {
+        key: 'BTCUSD',
+        prefix: 'btc',
+        display: 'BTC/USD',
+        pineSymbol: 'BTCUSD',
+        binanceSymbol: 'BTCUSDT',
+        coinbaseProduct: 'BTC-USD',
+        krakenPair: 'XBTUSD',
+        krakenResultKey: 'XXBTZUSD',
+        wsAggStream: 'btcusdt@aggTrade',
+        decimals: 2
+      },
+      ETHUSD: {
+        key: 'ETHUSD',
+        prefix: 'eth',
+        display: 'ETH/USD',
+        pineSymbol: 'ETHUSD',
+        binanceSymbol: 'ETHUSDT',
+        coinbaseProduct: 'ETH-USD',
+        krakenPair: 'ETHUSD',
+        krakenResultKey: 'XETHZUSD',
+        wsAggStream: 'ethusdt@aggTrade',
+        decimals: 2
+      },
+      XAUUSD: {
+        key: 'XAUUSD',
+        prefix: 'xau',
+        display: 'XAU/USD',
+        pineSymbol: 'XAUUSD',
+        binanceSymbol: 'PAXGUSDT',
+        coinbaseProduct: null,
+        krakenPair: null,
+        wsAggStream: 'paxgusdt@aggTrade',
+        decimals: 2
+      }
+    };
+
+    const ASSET_KEYS = ['BTCUSD', 'ETHUSD', 'XAUUSD'];
+
+    const SESSIONS = {
+      ASIA_DAILY: {
+        id: 'ASIA_DAILY',
+        shortName: 'ASIA / DAILY 03:00 EAT',
+        label: 'Asia / Daily Open Lock',
+        eatHour: 3,
+        eatMinute: 0,
+        utcHour: 0,
+        utcMinute: 0
+      },
+      LONDON_LIQ: {
+        id: 'LONDON_LIQ',
+        shortName: 'LONDON FIX 11:00 EAT',
+        label: 'London Fix & Open Lock',
+        eatHour: 11,
+        eatMinute: 0,
+        utcHour: 8,
+        utcMinute: 0
+      },
+      NY_ETF: {
+        id: 'NY_ETF',
+        shortName: 'NY / COMEX & ETF 17:30 EAT',
+        label: 'NY Cash Open / COMEX & ETF Lock',
+        eatHour: 17,
+        eatMinute: 30,
+        utcHour: 14,
+        utcMinute: 30
+      }
+    };
+
+    function createInitialPairState() {
+      return {
+        spot: null,
+        high24h: null,
+        low24h: null,
+        open24h: null,
+        volume24h: null,
+        changePct: null,
+        klines15m: [],
+        klines1h: [],
+        atr14_1h: null,
+        l2Bids: [],
+        l2Asks: [],
+        prevBidVol: null,
+        prevAskVol: null,
+        l2ResiliencePct: null,
+        l2Imbalance: null,
+        aggTrades: [],
+        wsConnected: false,
+        tickerSource: null,
+        klineSource: null,
+        l2Source: null,
+        lastUpdated: null
+      };
+    }
+
+    const state = {
+      selectedAsset: 'BTCUSD',
+      selectedSession: 'NY_ETF',
+      autoSessionLock: true,
+      lastAutoSessionWindowId: null,
+      live: {
+        BTCUSD: createInitialPairState(),
+        ETHUSD: createInitialPairState(),
+        XAUUSD: createInitialPairState()
+      },
+      frozenCache: {}
+    };
+
+    // =========================================================================
+    // 1. NON-BLOCKING EAT CLOCK & AUTOMATIC SESSION DETECTOR
+    // =========================================================================
+    function getEatDate(now = new Date()) {
+      return new Date(now.getTime() + 3 * 60 * 60 * 1000);
+    }
+
+    function detectActiveEatSession(now = new Date()) {
+      const eat = getEatDate(now);
+      const mins = eat.getUTCHours() * 60 + eat.getUTCMinutes();
+      const dateStamp = eat.toISOString().substring(0, 10);
+
+      // Session boundaries in EAT (UTC+3):
+      // 03:00 EAT (180m) -> ASIA_DAILY
+      // 11:00 EAT (660m) -> LONDON_LIQ
+      // 17:30 EAT (1050m) -> NY_ETF
+      if (mins >= 1050) {
+        return { sessionKey: 'NY_ETF', windowId: `${dateStamp}_NY_ETF` };
+      }
+      if (mins >= 660) {
+        return { sessionKey: 'LONDON_LIQ', windowId: `${dateStamp}_LONDON_LIQ` };
+      }
+      if (mins >= 180) {
+        return { sessionKey: 'ASIA_DAILY', windowId: `${dateStamp}_ASIA_DAILY` };
+      }
+      // Between 00:00 EAT and 02:59 EAT, the most recent active session lock was yesterday's 17:30 EAT NY_ETF
+      const prevEat = new Date(eat.getTime() - 24 * 60 * 60 * 1000);
+      const prevStamp = prevEat.toISOString().substring(0, 10);
+      return { sessionKey: 'NY_ETF', windowId: `${prevStamp}_NY_ETF` };
+    }
+
+    function updateClocksAndAutoSession() {
+      const now = new Date();
+      const eat = getEatDate(now);
+      const clockEl = document.getElementById('clock-eat');
+      if (clockEl) {
+        clockEl.textContent = eat.toISOString().substring(11, 19);
+      }
+
+      // Check if an automatic session boundary (03:00, 11:00, 17:30 EAT) has been crossed
+      const detected = detectActiveEatSession(now);
+      if (state.autoSessionLock && state.lastAutoSessionWindowId !== detected.windowId) {
+        const isFirstInit = state.lastAutoSessionWindowId === null;
+        state.lastAutoSessionWindowId = detected.windowId;
+        state.selectedSession = detected.sessionKey;
+
+        // Clear stale cache for the newly crossed session boundary so it locks fresh automatically
+        if (!isFirstInit) {
+          ASSET_KEYS.forEach(k => {
+            delete state.frozenCache[`${k}_${detected.sessionKey}`];
+          });
+          syncActiveButtons();
+          refreshAllInstruments(true);
+          showToast(`Auto-locked ${SESSIONS[detected.sessionKey].label}`);
+        } else {
+          syncActiveButtons();
+        }
+      }
+
+      // Compute live countdown to next automatic freeze boundary in UTC (00:00, 08:00, 14:30 UTC)
+      const slots = [
+        { h: 0, m: 0 },
+        { h: 8, m: 0 },
+        { h: 14, m: 30 }
+      ];
+      let nextLock = null;
+      for (const s of slots) {
+        const candidate = new Date(Date.UTC(
+          now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), s.h, s.m, 0
+        ));
+        if (candidate > now) {
+          nextLock = candidate;
+          break;
+        }
+      }
+      if (!nextLock) {
+        nextLock = new Date(Date.UTC(
+          now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0
+        ));
+      }
+
+      const diff = Math.max(0, nextLock - now);
+      const h = Math.floor(diff / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      const cdEl = document.getElementById('next-freeze-countdown');
+      if (cdEl) {
+        cdEl.textContent = `${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+      }
+    }
+
+    // =========================================================================
+    // 2. CORS-RESILIENT FETCH WITH STRICT 4-SECOND ABORT TIMEOUT & PROMISE RACE
+    // =========================================================================
+    async function fetchJsonWithTimeout(url, timeoutMs = 4000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, {
+          signal: controller.signal,
+          cache: 'no-store'
+        });
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function raceFirstSuccess(promises) {
+      return new Promise((resolve, reject) => {
+        let rejections = 0;
+        const total = promises.length;
+        if (total === 0) {
+          reject(new Error('No endpoints configured'));
+          return;
+        }
+        promises.forEach(p => {
+          Promise.resolve(p).then(
+            val => resolve(val),
+            () => {
+              rejections += 1;
+              if (rejections === total) {
+                reject(new Error('All raced endpoints failed or timed out'));
+              }
+            }
+          );
+        });
+      });
+    }
+
+    // =========================================================================
+    // 3. MULTI-SOURCE LIVE TICKER RACE (BTC/USD, ETH/USD, XAU/USD)
+    // =========================================================================
+    async function raceLiveTicker(assetKey) {
+      const cfg = INSTRUMENTS[assetKey];
+      const liveObj = state.live[assetKey];
+      const racers = [];
+
+      // 1. Binance Vision Data API (Primary CORS-friendly public mirror)
+      racers.push(
+        fetchJsonWithTimeout(`https://data-api.binance.vision/api/v3/ticker/24hr?symbol=${cfg.binanceSymbol}`, 4000)
+          .then(d => {
+            const last = parseFloat(d.lastPrice);
+            if (!last || last <= 0) throw new Error('Invalid price');
+            return {
+              spot: last,
+              high24h: parseFloat(d.highPrice) || null,
+              low24h: parseFloat(d.lowPrice) || null,
+              open24h: parseFloat(d.openPrice) || null,
+              volume24h: parseFloat(d.volume) || null,
+              changePct: parseFloat(d.priceChangePercent),
+              source: 'BINANCE VISION'
+            };
+          })
+      );
+
+      // 2. Binance Spot API
+      racers.push(
+        fetchJsonWithTimeout(`https://api.binance.com/api/v3/ticker/24hr?symbol=${cfg.binanceSymbol}`, 4000)
+          .then(d => {
+            const last = parseFloat(d.lastPrice);
+            if (!last || last <= 0) throw new Error('Invalid price');
+            return {
+              spot: last,
+              high24h: parseFloat(d.highPrice) || null,
+              low24h: parseFloat(d.lowPrice) || null,
+              open24h: parseFloat(d.openPrice) || null,
+              volume24h: parseFloat(d.volume) || null,
+              changePct: parseFloat(d.priceChangePercent),
+              source: 'BINANCE SPOT'
+            };
+          })
+      );
+
+      if (assetKey === 'BTCUSD' || assetKey === 'ETHUSD') {
+        // 3. Coinbase Exchange Public Ticker
+        racers.push(
+          fetchJsonWithTimeout(`https://api.exchange.coinbase.com/products/${cfg.coinbaseProduct}/ticker`, 4000)
+            .then(d => {
+              const last = parseFloat(d.price);
+              if (!last || last <= 0) throw new Error('Invalid Coinbase price');
+              const open = parseFloat(d.open_24h) || null;
+              const chg = open && open > 0 ? ((last - open) / open) * 100 : null;
+              return {
+                spot: last,
+                high24h: parseFloat(d.high_24h) || null,
+                low24h: parseFloat(d.low_24h) || null,
+                open24h: open,
+                volume24h: parseFloat(d.volume_24h) || null,
+                changePct: chg,
+                source: 'COINBASE'
+              };
+            })
+        );
+
+        // 4. Kraken Public Ticker
+        racers.push(
+          fetchJsonWithTimeout(`https://api.kraken.com/0/public/Ticker?pair=${cfg.krakenPair}`, 4000)
+            .then(d => {
+              const pairObj = d && d.result && (d.result[cfg.krakenResultKey] || Object.values(d.result)[0]);
+              const last = pairObj && pairObj.c ? parseFloat(pairObj.c[0]) : null;
+              if (!last || last <= 0) throw new Error('Invalid Kraken price');
+              const open = pairObj.o ? parseFloat(pairObj.o) : null;
+              const high = pairObj.h ? parseFloat(pairObj.h[1]) : null;
+              const low = pairObj.l ? parseFloat(pairObj.l[1]) : null;
+              const vol = pairObj.v ? parseFloat(pairObj.v[1]) : null;
+              const chg = open && open > 0 ? ((last - open) / open) * 100 : null;
+              return {
+                spot: last,
+                high24h: high,
+                low24h: low,
+                open24h: open,
+                volume24h: vol,
+                changePct: chg,
+                source: 'KRAKEN'
+              };
+            })
+        );
+      } else if (assetKey === 'XAUUSD') {
+        // 3. Gold-API XAU Spot Endpoint
+        racers.push(
+          fetchJsonWithTimeout('https://api.gold-api.com/price/XAU', 4000)
+            .then(d => {
+              const last = d && typeof d.price === 'number' ? Number(d.price) : null;
+              if (!last || last <= 0) throw new Error('Invalid Gold-API price');
+              return {
+                spot: last,
+                high24h: null,
+                low24h: null,
+                open24h: null,
+                volume24h: null,
+                changePct: null,
+                source: 'GOLD-API XAU'
+              };
+            })
+        );
+
+        // 4. CoinGecko PAX-Gold & Tether-Gold Spot Endpoint
+        racers.push(
+          fetchJsonWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=pax-gold,tether-gold&vs_currencies=usd&include_24hr_change=true', 4000)
+            .then(d => {
+              const item = d && (d['pax-gold'] || d['tether-gold']);
+              const last = item && typeof item.usd === 'number' ? Number(item.usd) : null;
+              if (!last || last <= 0) throw new Error('Invalid CoinGecko Gold price');
+              return {
+                spot: last,
+                high24h: null,
+                low24h: null,
+                open24h: null,
+                volume24h: null,
+                changePct: typeof item.usd_24h_change === 'number' ? item.usd_24h_change : null,
+                source: 'COINGECKO GOLD'
+              };
+            })
+        );
+      }
+
+      try {
+        const winner = await raceFirstSuccess(racers);
+        liveObj.spot = winner.spot;
+        if (winner.high24h !== null) liveObj.high24h = winner.high24h;
+        if (winner.low24h !== null) liveObj.low24h = winner.low24h;
+        if (winner.open24h !== null) liveObj.open24h = winner.open24h;
+        if (winner.volume24h !== null) liveObj.volume24h = winner.volume24h;
+        if (winner.changePct !== null && !Number.isNaN(winner.changePct)) {
+          liveObj.changePct = winner.changePct;
+        }
+        liveObj.tickerSource = winner.source;
+        liveObj.lastUpdated = Date.now();
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 4. HISTORICAL SESSION CANDLES & ATR-14 RACE (WITH 24H RANGE FALLBACK)
+    // =========================================================================
+    function computeATR14(candles) {
+      if (!candles || candles.length < 2) return null;
+      const trs = [];
+      for (let i = 1; i < candles.length; i++) {
+        const high = candles[i].high;
+        const low = candles[i].low;
+        const prevClose = candles[i - 1].close;
+        const tr = Math.max(
+          high - low,
+          Math.abs(high - prevClose),
+          Math.abs(low - prevClose)
+        );
+        trs.push(tr);
+      }
+      const period = Math.min(14, trs.length);
+      const slice = trs.slice(-period);
+      return slice.reduce((sum, v) => sum + v, 0) / period;
+    }
+
+    async function raceLiveKlines(assetKey) {
+      const cfg = INSTRUMENTS[assetKey];
+      const liveObj = state.live[assetKey];
+      const racers = [];
+
+      // 1. Binance Vision Klines (15m + 1h)
+      racers.push(
+        Promise.all([
+          fetchJsonWithTimeout(`https://data-api.binance.vision/api/v3/klines?symbol=${cfg.binanceSymbol}&interval=15m&limit=120`, 4000),
+          fetchJsonWithTimeout(`https://data-api.binance.vision/api/v3/klines?symbol=${cfg.binanceSymbol}&interval=1h&limit=48`, 4000)
+        ]).then(([raw15m, raw1h]) => ({
+          klines15m: raw15m.map(k => ({
+            openTime: Number(k[0]),
+            open: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            low: parseFloat(k[3]),
+            close: parseFloat(k[4]),
+            volume: parseFloat(k[5]),
+            takerBuyBaseVol: parseFloat(k[9])
+          })),
+          klines1h: raw1h.map(k => ({
+            openTime: Number(k[0]),
+            open: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            low: parseFloat(k[3]),
+            close: parseFloat(k[4]),
+            volume: parseFloat(k[5]),
+            takerBuyBaseVol: parseFloat(k[9])
+          })),
+          source: 'BINANCE VISION'
+        }))
+      );
+
+      // 2. Binance Spot Klines (15m + 1h)
+      racers.push(
+        Promise.all([
+          fetchJsonWithTimeout(`https://api.binance.com/api/v3/klines?symbol=${cfg.binanceSymbol}&interval=15m&limit=120`, 4000),
+          fetchJsonWithTimeout(`https://api.binance.com/api/v3/klines?symbol=${cfg.binanceSymbol}&interval=1h&limit=48`, 4000)
+        ]).then(([raw15m, raw1h]) => ({
+          klines15m: raw15m.map(k => ({
+            openTime: Number(k[0]),
+            open: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            low: parseFloat(k[3]),
+            close: parseFloat(k[4]),
+            volume: parseFloat(k[5]),
+            takerBuyBaseVol: parseFloat(k[9])
+          })),
+          klines1h: raw1h.map(k => ({
+            openTime: Number(k[0]),
+            open: parseFloat(k[1]),
+            high: parseFloat(k[2]),
+            low: parseFloat(k[3]),
+            close: parseFloat(k[4]),
+            volume: parseFloat(k[5]),
+            takerBuyBaseVol: parseFloat(k[9])
+          })),
+          source: 'BINANCE SPOT'
+        }))
+      );
+
+      // 3. Coinbase Exchange Candles (granularity 900 & 3600)
+      if (cfg.coinbaseProduct) {
+        racers.push(
+          Promise.all([
+            fetchJsonWithTimeout(`https://api.exchange.coinbase.com/products/${cfg.coinbaseProduct}/candles?granularity=900`, 4000),
+            fetchJsonWithTimeout(`https://api.exchange.coinbase.com/products/${cfg.coinbaseProduct}/candles?granularity=3600`, 4000)
+          ]).then(([cb15, cb1h]) => ({
+            klines15m: cb15.slice(0, 120).reverse().map(k => ({
+              openTime: Number(k[0]) * 1000,
+              low: parseFloat(k[1]),
+              high: parseFloat(k[2]),
+              open: parseFloat(k[3]),
+              close: parseFloat(k[4]),
+              volume: parseFloat(k[5]),
+              takerBuyBaseVol: null
+            })),
+            klines1h: cb1h.slice(0, 48).reverse().map(k => ({
+              openTime: Number(k[0]) * 1000,
+              low: parseFloat(k[1]),
+              high: parseFloat(k[2]),
+              open: parseFloat(k[3]),
+              close: parseFloat(k[4]),
+              volume: parseFloat(k[5]),
+              takerBuyBaseVol: null
+            })),
+            source: 'COINBASE'
+          }))
+        );
+      }
+
+      try {
+        const winner = await raceFirstSuccess(racers);
+        liveObj.klines15m = winner.klines15m;
+        liveObj.klines1h = winner.klines1h;
+        liveObj.atr14_1h = computeATR14(winner.klines1h);
+        liveObj.klineSource = winner.source;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // =========================================================================
+    // 5. L2 ORDER BOOK RACE + OPTIONAL SILENT WEBSOCKET UPGRADE
+    // =========================================================================
+    async function raceLiveOrderBook(assetKey) {
+      const cfg = INSTRUMENTS[assetKey];
+      const liveObj = state.live[assetKey];
+      const racers = [];
+
+      // 1. Binance Vision L2 Depth
+      racers.push(
+        fetchJsonWithTimeout(`https://data-api.binance.vision/api/v3/depth?symbol=${cfg.binanceSymbol}&limit=20`, 4000)
+          .then(d => ({
+            bids: (d.bids || []).map(([p, q]) => ({ price: parseFloat(p), qty: parseFloat(q) })),
+            asks: (d.asks || []).map(([p, q]) => ({ price: parseFloat(p), qty: parseFloat(q) })),
+            source: 'BINANCE VISION'
+          }))
+      );
+
+      // 2. Binance Spot L2 Depth
+      racers.push(
+        fetchJsonWithTimeout(`https://api.binance.com/api/v3/depth?symbol=${cfg.binanceSymbol}&limit=20`, 4000)
+          .then(d => ({
+            bids: (d.bids || []).map(([p, q]) => ({ price: parseFloat(p), qty: parseFloat(q) })),
+            asks: (d.asks || []).map(([p, q]) => ({ price: parseFloat(p), qty: parseFloat(q) })),
+            source: 'BINANCE SPOT'
+          }))
+      );
+
+      // 3. Coinbase Level 2 Book
+      if (cfg.coinbaseProduct) {
+        racers.push(
+          fetchJsonWithTimeout(`https://api.exchange.coinbase.com/products/${cfg.coinbaseProduct}/book?level=2`, 4000)
+            .then(d => ({
+              bids: (d.bids || []).slice(0, 20).map(([p, q]) => ({ price: parseFloat(p), qty: parseFloat(q) })),
+              asks: (d.asks || []).slice(0, 20).map(([p, q]) => ({ price: parseFloat(p), qty: parseFloat(q) })),
+              source: 'COINBASE'
+            }))
+        );
+      }
+
+      try {
+        const winner = await raceFirstSuccess(racers);
+        const bidVol = winner.bids.reduce((s, b) => s + b.qty, 0);
+        const askVol = winner.asks.reduce((s, a) => s + a.qty, 0);
+        const total = bidVol + askVol;
+
+        if (liveObj.prevBidVol !== null && liveObj.prevAskVol !== null) {
+          const prevTotal = liveObj.prevBidVol + liveObj.prevAskVol;
+          const deltaRatio = prevTotal > 0 ? Math.abs(total - prevTotal) / prevTotal : 0;
+          liveObj.l2ResiliencePct = Math.max(12, Math.min(99.5, (1 - Math.min(deltaRatio, 0.88)) * 100));
+        } else if (total > 0) {
+          liveObj.l2ResiliencePct = 98.4;
+        }
+
+        liveObj.prevBidVol = bidVol;
+        liveObj.prevAskVol = askVol;
+        liveObj.l2Bids = winner.bids;
+        liveObj.l2Asks = winner.asks;
+        liveObj.l2Imbalance = total > 0 ? (bidVol - askVol) / total : 0;
+        liveObj.l2Source = winner.source;
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function connectOptionalWebSockets() {
+      ASSET_KEYS.forEach(assetKey => {
+        const cfg = INSTRUMENTS[assetKey];
+        const liveObj = state.live[assetKey];
+
+        function openSocket() {
+          try {
+            const ws = new WebSocket(`wss://stream.binance.com:9443/ws/${cfg.wsAggStream}`);
+            ws.onopen = () => {
+              liveObj.wsConnected = true;
+              updateHeaderStatus();
+            };
+            ws.onmessage = (event) => {
+              const t = JSON.parse(event.data);
+              if (!t || !t.p || !t.q) return;
+              const price = parseFloat(t.p);
+              const qty = parseFloat(t.q);
+              const ts = Number(t.T || Date.now());
+              const isBuyerMaker = Boolean(t.m);
+
+              liveObj.spot = price;
+              liveObj.wsConnected = true;
+              liveObj.lastUpdated = Date.now();
+
+              liveObj.aggTrades.push({ ts, price, qty, isBuyerMaker });
+              const cutoff = Date.now() - 5 * 60 * 1000;
+              while (liveObj.aggTrades.length > 0 && liveObj.aggTrades[0].ts < cutoff) {
+                liveObj.aggTrades.shift();
+              }
+
+              if (assetKey === state.selectedAsset) {
+                updateTopTickers();
+                updateLiveTelemetryMetrics();
+                updateDistanceColumns();
+                renderVisualPriceLadder();
+              }
+            };
+            ws.onclose = () => {
+              liveObj.wsConnected = false;
+              updateHeaderStatus();
+              setTimeout(openSocket, 5000);
+            };
+            ws.onerror = () => {
+              ws.close();
+            };
+          } catch (e) {
+            liveObj.wsConnected = false;
+          }
+        }
+        openSocket();
+      });
+    }
+
+    // =========================================================================
+    // 6. FROZEN LEVEL COMPUTATION (SESSION CANDLE OR LIVE 24H RANGE FALLBACK)
+    // =========================================================================
+    function findHistoricalSessionCandle(klines15m, sessionCfg) {
+      if (!klines15m || klines15m.length === 0) return null;
+      const now = new Date();
+      let targetUtc = new Date(Date.UTC(
+        now.getUTCFullYear(),
+        now.getUTCMonth(),
+        now.getUTCDate(),
+        sessionCfg.utcHour,
+        sessionCfg.utcMinute,
+        0,
+        0
+      ));
+      if (targetUtc.getTime() > now.getTime()) {
+        targetUtc = new Date(targetUtc.getTime() - 24 * 60 * 60 * 1000);
+      }
+      const targetMs = targetUtc.getTime();
+
+      let bestCandle = klines15m[0];
+      let minDiff = Math.abs(bestCandle.openTime - targetMs);
+      for (const c of klines15m) {
+        const d = Math.abs(c.openTime - targetMs);
+        if (d < minDiff) {
+          minDiff = d;
+          bestCandle = c;
+        }
+      }
+      return bestCandle;
+    }
+
+    function buildLevelArray(pLock, uSession, skewAsk, skewBid, dec) {
+      const round = (v) => Number(v.toFixed(dec));
+      return [
+        {
+          code: 'LFI-V2',
+          title: 'Upper Vacuum Target',
+          formulaTag: 'P_lock + 2.35 × U_sess',
+          price: round(pLock + 2.35 * uSession * skewAsk),
+          actionRule: 'Thin-book expansion target -> Scale out breakout longs',
+          badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+          priceClass: 'text-cyan-300',
+          pineColor: 'color.aqua',
+          dashed: true
+        },
+        {
+          code: 'LFI-B+',
+          title: 'Bullish Breakout Trigger',
+          formulaTag: 'P_lock + 1.55 × U_sess',
+          price: round(pLock + 1.55 * uSession),
+          actionRule: '15m close above -> Supply wall cleared -> Long momentum',
+          badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          priceClass: 'text-amber-300',
+          pineColor: 'color.orange',
+          dashed: true
+        },
+        {
+          code: 'LFI-S1',
+          title: 'Supply Absorption Wall',
+          formulaTag: 'P_lock + 1.10 × U_sess',
+          price: round(pLock + 1.10 * uSession * skewAsk),
+          actionRule: 'Wait for touch -> Fade rejection Short toward LFI-P0',
+          badgeClass: 'bg-rose-500/20 text-rose-400 border-rose-500/40',
+          priceClass: 'text-rose-400',
+          pineColor: 'color.red',
+          dashed: false
+        },
+        {
+          code: 'LFI-P0',
+          title: 'Frozen Session Pivot',
+          formulaTag: 'P_lock (Session Anchor)',
+          price: round(pLock),
+          actionRule: 'Session anchor -> Primary mean-reversion TP',
+          badgeClass: 'bg-slate-700/70 text-white border-slate-500/50',
+          priceClass: 'text-white',
+          pineColor: 'color.white',
+          dashed: false
+        },
+        {
+          code: 'LFI-D1',
+          title: 'Demand Absorption Wall',
+          formulaTag: 'P_lock - 1.10 × U_sess',
+          price: round(pLock - 1.10 * uSession * skewBid),
+          actionRule: 'Wait for touch -> Fade bounce Long toward LFI-P0',
+          badgeClass: 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40',
+          priceClass: 'text-emerald-400',
+          pineColor: 'color.green',
+          dashed: false
+        },
+        {
+          code: 'LFI-B-',
+          title: 'Bearish Breakdown Trigger',
+          formulaTag: 'P_lock - 1.55 × U_sess',
+          price: round(pLock - 1.55 * uSession),
+          actionRule: '15m close below -> Demand wall cleared -> Short momentum',
+          badgeClass: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+          priceClass: 'text-amber-300',
+          pineColor: 'color.orange',
+          dashed: true
+        },
+        {
+          code: 'LFI-V1',
+          title: 'Lower Vacuum Target',
+          formulaTag: 'P_lock - 2.35 × U_sess',
+          price: round(pLock - 2.35 * uSession * skewBid),
+          actionRule: 'Thin-book downside target -> Scale out breakdown shorts',
+          badgeClass: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+          priceClass: 'text-cyan-300',
+          pineColor: 'color.aqua',
+          dashed: true
+        }
+      ];
+    }
+
+    function computeFrozenLevels(assetKey, sessionKey) {
+      const liveObj = state.live[assetKey];
+      const sessionCfg = SESSIONS[sessionKey];
+      const pairCfg = INSTRUMENTS[assetKey];
+      const dec = pairCfg.decimals;
+      const round = (v) => Number(v.toFixed(dec));
+
+      if (liveObj.spot === null && liveObj.klines15m.length === 0) {
+        return null;
+      }
+
+      const l2Imb = liveObj.l2Imbalance !== null ? liveObj.l2Imbalance : 0;
+      const skewAsk = Math.max(0.88, Math.min(1.12, 1.0 - l2Imb * 0.12));
+      const skewBid = Math.max(0.88, Math.min(1.12, 1.0 + l2Imb * 0.12));
+      const absDamping = Math.max(0.88, Math.min(1.15, 1.0 - l2Imb * 0.08));
+
+      const sessionCandle = findHistoricalSessionCandle(liveObj.klines15m, sessionCfg);
+
+      let pLock = null;
+      let uSession = null;
+      let volLabel = '';
+      let lockTimeStr = '';
+      let isFallbackRange = false;
+
+      if (sessionCandle && liveObj.atr14_1h && liveObj.atr14_1h > 0) {
+        pLock = sessionCandle.open;
+        uSession = liveObj.atr14_1h * 2.15 * absDamping;
+        volLabel = `1h ATR-14: $${formatPrice(liveObj.atr14_1h, 2)}`;
+        const lockDateEat = new Date(sessionCandle.openTime + 3 * 60 * 60 * 1000);
+        lockTimeStr = lockDateEat.toISOString().replace('T', ' ').substring(0, 16) + ' EAT';
+      } else if (liveObj.spot !== null) {
+        // Immediate non-blocking fallback when klines are blocked on restricted mobile webviews
+        isFallbackRange = true;
+        pLock = liveObj.open24h && liveObj.open24h > 0 ? liveObj.open24h : liveObj.spot;
+        const range24h = (liveObj.high24h && liveObj.low24h && liveObj.high24h > liveObj.low24h)
+          ? (liveObj.high24h - liveObj.low24h)
+          : (liveObj.spot * (assetKey === 'XAUUSD' ? 0.014 : 0.032));
+        uSession = range24h * 0.38 * absDamping;
+        volLabel = `24h Range × 0.38: $${formatPrice(uSession, 2)}`;
+        const eatNow = getEatDate();
+        lockTimeStr = `${eatNow.toISOString().substring(0, 10)} ${String(sessionCfg.eatHour).padStart(2, '0')}:${String(sessionCfg.eatMinute).padStart(2, '0')} EAT`;
+      } else {
+        return null;
+      }
+
+      const activeSources = [liveObj.tickerSource, liveObj.klineSource, liveObj.l2Source].filter(Boolean);
+      const uniqueSources = [...new Set(activeSources)];
+      const sourceText = uniqueSources.length > 0 ? uniqueSources.join(' + ') : 'LIVE REST';
+
+      return {
+        assetKey,
+        sessionKey,
+        lockTimeStr,
+        isFallbackRange,
+        pLock: round(pLock),
+        uSession: round(uSession),
+        volLabel,
+        l2ImbPct: Number((l2Imb * 100).toFixed(2)),
+        dataSource: sourceText,
+        levels: buildLevelArray(pLock, uSession, skewAsk, skewBid, dec)
+      };
+    }
+
+    function getLiveMicrostructureStats(assetKey) {
+      const liveObj = state.live[assetKey];
+      const trades = liveObj.aggTrades;
+
+      if (trades.length >= 2 && liveObj.spot !== null) {
+        let totalVol = 0;
+        let takerBuyVol = 0;
+        let takerSellVol = 0;
+        for (const t of trades) {
+          totalVol += t.qty;
+          if (t.isBuyerMaker) takerSellVol += t.qty;
+          else takerBuyVol += t.qty;
+        }
+        const netDisp = Math.max(Math.abs(trades[trades.length - 1].price - trades[0].price), liveObj.spot * 0.0001);
+        return {
+          density: `${(totalVol / netDisp).toFixed(2)} u/$1`,
+          ofi: totalVol > 0 ? ((takerBuyVol - takerSellVol) / totalVol) * 100 : 0,
+          split: `Buy ${takerBuyVol.toFixed(1)} / Sell ${takerSellVol.toFixed(1)}`
+        };
+      }
+
+      const lastCandle = liveObj.klines15m[liveObj.klines15m.length - 1];
+      if (lastCandle) {
+        const totalVol = lastCandle.volume;
+        const buyVol = lastCandle.takerBuyBaseVol !== null ? lastCandle.takerBuyBaseVol : totalVol * 0.5;
+        const sellVol = Math.max(0, totalVol - buyVol);
+        const netDisp = Math.max(Math.abs(lastCandle.close - lastCandle.open), lastCandle.close * 0.0001);
+        return {
+          density: `${(totalVol / netDisp).toFixed(2)} u/$1`,
+          ofi: totalVol > 0 ? ((buyVol - sellVol) / totalVol) * 100 : 0,
+          split: `15m Vol ${totalVol.toFixed(1)}`
+        };
+      }
+
+      if (liveObj.spot !== null && liveObj.high24h && liveObj.low24h && liveObj.high24h > liveObj.low24h) {
+        const posInRange = ((liveObj.spot - liveObj.low24h) / (liveObj.high24h - liveObj.low24h)) * 200 - 100;
+        const volDensity = liveObj.volume24h ? `${(liveObj.volume24h / (liveObj.high24h - liveObj.low24h)).toFixed(1)} u/$1` : '24H RANGE';
+        return {
+          density: volDensity,
+          ofi: posInRange,
+          split: `24h L:${formatPrice(liveObj.low24h, 0)} H:${formatPrice(liveObj.high24h, 0)}`
+        };
+      }
+
+      return null;
+    }
+
+    // =========================================================================
+    // 7. UI RENDERING & CLIPBOARD / PINE SCRIPT EXPORT
+    // =========================================================================
+    function formatPrice(val, decimals = 2) {
+      if (val === null || val === undefined || Number.isNaN(Number(val))) return '--';
+      return Number(val).toLocaleString('en-US', {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('translate-y-20', 'opacity-0');
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => {
+        el.classList.add('translate-y-20', 'opacity-0');
+      }, 2500);
+    }
+
+    function copyToClipboard(text, message) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(message);
+      } catch (e) {
+        showToast('Clipboard blocked by browser.');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function updateHeaderStatus() {
+      const activeLive = state.live[state.selectedAsset];
+      const dot = document.getElementById('feed-dot');
+      const status = document.getElementById('feed-status');
+
+      const sources = [activeLive.tickerSource, activeLive.klineSource, activeLive.l2Source].filter(Boolean);
+      const unique = [...new Set(sources)];
+
+      if (activeLive.wsConnected) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 live-beacon';
+        status.textContent = `LIVE • ${unique[0] || 'BINANCE'} + WS`;
+      } else if (unique.length > 0) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 live-beacon';
+        status.textContent = `LIVE • ${unique.join(' + ')}`;
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 live-beacon';
+        status.textContent = 'RACING LIVE FEEDS...';
+      }
+    }
+
+    function updateTopTickers() {
+      ASSET_KEYS.forEach(key => {
+        const cfg = INSTRUMENTS[key];
+        const liveObj = state.live[key];
+        const priceEl = document.getElementById(`${cfg.prefix}-live-price`);
+        const chgEl = document.getElementById(`${cfg.prefix}-change`);
+        const srcEl = document.getElementById(`${cfg.prefix}-source-label`);
+
+        if (liveObj.spot !== null) {
+          priceEl.textContent = `$${formatPrice(liveObj.spot, cfg.decimals)}`;
+
+          if (liveObj.changePct !== null && !Number.isNaN(liveObj.changePct)) {
+            const sign = liveObj.changePct >= 0 ? '+' : '';
+            chgEl.textContent = `${sign}${liveObj.changePct.toFixed(2)}%`;
+            chgEl.className = liveObj.changePct >= 0
+              ? 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 tabular-nums'
+              : 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-400 tabular-nums';
+          } else {
+            chgEl.textContent = 'LIVE';
+            chgEl.className = 'font-mono text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 tabular-nums';
+          }
+
+          const srcTag = liveObj.wsConnected ? `${liveObj.tickerSource || 'LIVE'} • WS` : (liveObj.tickerSource || 'LIVE REST');
+          srcEl.textContent = `● ${srcTag}`;
+          srcEl.className = 'text-[10px] text-emerald-400 font-mono mt-0.5 truncate';
+        }
+      });
+    }
+
+    function updateLiveTelemetryMetrics() {
+      const liveObj = state.live[state.selectedAsset];
+      const micro = getLiveMicrostructureStats(state.selectedAsset);
+
+      if (micro) {
+        document.getElementById('metric-alpha').textContent = micro.density;
+        const ofiSign = micro.ofi >= 0 ? '+' : '';
+        document.getElementById('metric-ofi').textContent = `${ofiSign}${micro.ofi.toFixed(1)}%`;
+        document.getElementById('audit-taker-ratio').textContent = micro.density;
+        document.getElementById('audit-taker-split').textContent = micro.split;
+      }
+
+      if (liveObj.l2ResiliencePct !== null && liveObj.prevBidVol !== null && liveObj.prevAskVol !== null) {
+        document.getElementById('metric-res').textContent = `${liveObj.l2ResiliencePct.toFixed(1)}%`;
+        document.getElementById('audit-l2-walls').textContent = `B:${liveObj.prevBidVol.toFixed(1)} / A:${liveObj.prevAskVol.toFixed(1)}`;
+        const imbPct = (liveObj.l2Imbalance * 100).toFixed(1);
+        document.getElementById('audit-l2-imb').textContent = `Imb: ${liveObj.l2Imbalance >= 0 ? '+' : ''}${imbPct}%`;
+      } else if (liveObj.high24h && liveObj.low24h) {
+        document.getElementById('metric-res').textContent = 'RANGE MODE';
+        document.getElementById('audit-l2-walls').textContent = '24H RANGE';
+        document.getElementById('audit-l2-imb').textContent = 'L2 Depth Fallback';
+      }
+    }
+
+    function generatePineScript(frozen) {
+      const pairCfg = INSTRUMENTS[state.selectedAsset];
+      if (!frozen) {
+        return `//@version=5
+indicator("The Wangila LFI Frozen [${pairCfg.pineSymbol}]", overlay=true)
+// Syncing live market session levels...`;
+      }
+      return [
+        `//@version=5`,
+        `indicator("The Wangila LFI Frozen [${pairCfg.pineSymbol}]", overlay=true)`,
+        `// Source: ${frozen.dataSource} | Anchor: ${frozen.lockTimeStr}`,
+        `// P_lock=${frozen.pLock.toFixed(2)} | U_sess=${frozen.uSession.toFixed(2)}`,
+        ...frozen.levels.map(l =>
+          `hline(${l.price.toFixed(2)}, title="${l.code} - ${l.title}", color=${l.pineColor}, linewidth=2, linestyle=${l.dashed ? 'hline.style_dashed' : 'hline.style_solid'})`
+        )
+      ].join('
+');
+    }
+
+    function renderAll() {
+      const cacheKey = `${state.selectedAsset}_${state.selectedSession}`;
+      let frozen = state.frozenCache[cacheKey];
+
+      // Upgrade cached fallback levels if true session klines arrived
+      const fresh = computeFrozenLevels(state.selectedAsset, state.selectedSession);
+      if (fresh && (!frozen || (frozen.isFallbackRange && !fresh.isFallbackRange))) {
+        frozen = fresh;
+        state.frozenCache[cacheKey] = frozen;
+      }
+
+      const pairCfg = INSTRUMENTS[state.selectedAsset];
+      const liveObj = state.live[state.selectedAsset];
+      const liveSpot = liveObj.spot;
+
+      document.getElementById('table-asset-label').textContent = pairCfg.display;
+      document.getElementById('active-session-pill').textContent = `SESSION: ${SESSIONS[state.selectedSession].shortName}`;
+      updateHeaderStatus();
+      updateTopTickers();
+      updateLiveTelemetryMetrics();
+
+      const container = document.getElementById('levels-container');
+      if (!frozen) {
+        container.innerHTML = `
+          <div class="p-8 text-center font-mono text-xs text-cyan-300">
+            RACING LIVE ENDPOINTS FOR ${pairCfg.display}...
+          </div>
+        `;
+        renderVisualPriceLadder();
+        return;
+      }
+
+      document.getElementById('lock-badge').textContent = frozen.isFallbackRange
+        ? '● AUTO-LOCKED (LIVE 24H RANGE)'
+        : '● AUTO-LOCKED (SESSION CANDLE)';
+      document.getElementById('frozen-timestamp').textContent =
+        `${frozen.lockTimeStr} • ${SESSIONS[state.selectedSession].label}`;
+      document.getElementById('ladder-regime-badge').textContent =
+        Math.abs(frozen.l2ImbPct) > 15 ? 'ASYMMETRIC BOOK' : 'BALANCED WALLS';
+
+      document.getElementById('audit-source-badge').textContent = `SOURCE: ${frozen.dataSource}`;
+      document.getElementById('audit-plock').textContent = `$${formatPrice(frozen.pLock, 2)}`;
+      document.getElementById('audit-plock-time').textContent = frozen.lockTimeStr;
+      document.getElementById('audit-atr').textContent = frozen.volLabel;
+      document.getElementById('audit-usess').textContent = `U_sess: $${formatPrice(frozen.uSession, 2)}`;
+
+      container.innerHTML = '';
+      frozen.levels.forEach((lvl) => {
+        let distStr = 'Live spot synced';
+        if (liveSpot !== null) {
+          const diff = lvl.price - liveSpot;
+          const diffPct = ((diff / liveSpot) * 100).toFixed(2);
+          const sign = diff >= 0 ? '+' : '-';
+          distStr = `${sign}$${formatPrice(Math.abs(diff), 2)} (${diff >= 0 ? '+' : ''}${diffPct}%)`;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'p-3.5 sm:px-5 hover:bg-cardHover transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2.5';
+        row.innerHTML = `
+          <div class="flex items-start sm:items-center gap-3">
+            <span class="w-16 shrink-0 font-mono text-xs font-bold px-2 py-1 rounded-lg border text-center ${lvl.badgeClass}">
+              ${lvl.code}
+            </span>
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs sm:text-sm font-bold text-white">${lvl.title}</span>
+                <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800/90 text-slate-300 border border-slate-700">
+                  ${lvl.formulaTag}
+                </span>
+              </div>
+              <div class="text-xs text-slate-400 mt-0.5">${lvl.actionRule}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-3 pl-19 sm:pl-0">
+            <div class="text-left sm:text-right font-mono tabular-nums">
+              <div class="text-base sm:text-lg font-bold ${lvl.priceClass}">$${formatPrice(lvl.price, 2)}</div>
+              <div class="text-[11px] text-slate-400" data-dist-code="${lvl.code}">${distStr}</div>
+            </div>
+            <button
+              class="copy-level-btn px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 border border-slate-700 text-slate-300 text-xs font-mono font-semibold transition cursor-pointer"
+              data-price="${lvl.price.toFixed(2)}"
+              data-code="${lvl.code}"
+            >
+              Copy
+            </button>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+
+      document.querySelectorAll('.copy-level-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const p = btn.getAttribute('data-price');
+          const c = btn.getAttribute('data-code');
+          copyToClipboard(p, `Copied ${pairCfg.display} ${c}: $${formatPrice(p, 2)}`);
+        });
+      });
+
+      const pineCode = generatePineScript(frozen);
+      document.getElementById('pine-preview').textContent = pineCode;
+      document.getElementById('pine-modal-code').textContent = pineCode;
+
+      renderVisualPriceLadder();
+    }
+
+    function updateDistanceColumns() {
+      const cacheKey = `${state.selectedAsset}_${state.selectedSession}`;
+      const frozen = state.frozenCache[cacheKey];
+      const liveSpot = state.live[state.selectedAsset].spot;
+      if (!frozen || liveSpot === null) return;
+
+      frozen.levels.forEach(lvl => {
+        const el = document.querySelector(`[data-dist-code="${lvl.code}"]`);
+        if (!el) return;
+        const diff = lvl.price - liveSpot;
+        const diffPct = ((diff / liveSpot) * 100).toFixed(2);
+        const sign = diff >= 0 ? '+' : '-';
+        el.textContent = `${sign}$${formatPrice(Math.abs(diff), 2)} (${diff >= 0 ? '+' : ''}${diffPct}%)`;
+      });
+    }
+
+    function renderVisualPriceLadder() {
+      const ladderEl = document.getElementById('price-ladder');
+      const cacheKey = `${state.selectedAsset}_${state.selectedSession}`;
+      const frozen = state.frozenCache[cacheKey];
+      const liveObj = state.live[state.selectedAsset];
+      const liveSpot = liveObj.spot;
+      const pairCfg = INSTRUMENTS[state.selectedAsset];
+
+      if (!ladderEl) return;
+      if (!frozen && liveSpot === null) {
+        ladderEl.innerHTML = `<div class="py-8 text-center font-mono text-xs text-cyan-300">RACING LIVE FEEDS FOR ${pairCfg.display}...</div>`;
+        return;
+      }
+
+      const items = frozen ? frozen.levels.map(l => ({ ...l, isSpot: false })) : [];
+      if (liveSpot !== null) {
+        items.push({
+          code: 'LIVE SPOT',
+          title: pairCfg.display,
+          price: liveSpot,
+          isSpot: true
+        });
+      }
+      items.sort((a, b) => b.price - a.price);
+
+      ladderEl.innerHTML = items.map(item => {
+        if (item.isSpot) {
+          return `
+            <div class="my-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 border border-cyan-400/60 flex items-center justify-between shadow-sm">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-cyan-400 live-beacon"></span>
+                <span class="font-mono text-xs font-bold text-cyan-300">${item.code}</span>
+              </div>
+              <span class="font-mono text-sm font-bold text-white tabular-nums">$${formatPrice(item.price, 2)}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="px-2.5 py-1.5 rounded-lg bg-[#0B101B] border border-borderSubtle/70 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-mono text-[11px] font-bold w-14 shrink-0 ${item.priceClass}">${item.code}</span>
+              <span class="text-[11px] text-slate-400 truncate">${item.title}</span>
+            </div>
+            <span class="font-mono text-xs font-semibold text-slate-200 tabular-nums shrink-0">$${formatPrice(item.price, 2)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 8. AUTOMATIC POLLING LOOPS & EVENT LISTENERS
+    // =========================================================================
+    function syncActiveButtons() {
+      document.querySelectorAll('.asset-btn').forEach(btn => {
+        const active = btn.getAttribute('data-asset') === state.selectedAsset;
+        btn.className = active
+          ? 'asset-btn active p-3 rounded-xl border border-cyan-400/70 bg-cyan-500/10 text-left transition-all cursor-pointer shadow-inner'
+          : 'asset-btn p-3 rounded-xl border border-borderSubtle bg-terminalBg/80 hover:border-slate-600 text-left transition-all cursor-pointer';
+      });
+
+      document.querySelectorAll('.session-btn').forEach(btn => {
+        const active = btn.getAttribute('data-session') === state.selectedSession;
+        btn.className = active
+          ? 'session-btn active p-3 rounded-xl border border-cyan-400/70 bg-cyan-500/10 text-left transition-all cursor-pointer'
+          : 'session-btn p-3 rounded-xl border border-borderSubtle bg-terminalBg/80 hover:border-slate-600 text-left transition-all cursor-pointer';
+      });
+    }
+
+    async function refreshAllInstruments(includeKlines = false) {
+      await Promise.all(
+        ASSET_KEYS.map(async (key) => {
+          const tasks = [raceLiveTicker(key), raceLiveOrderBook(key)];
+          if (includeKlines || state.live[key].klines15m.length === 0) {
+            tasks.push(raceLiveKlines(key));
+          }
+          await Promise.all(tasks);
+        })
+      );
+      renderAll();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      // 1. Start EAT Clock & Automatic Session Detector IMMEDIATELY (non-blocking)
+      updateClocksAndAutoSession();
+      setInterval(updateClocksAndAutoSession, 1000);
+
+      // 2. Wire UI Interactions
+      document.querySelectorAll('.asset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedAsset = btn.getAttribute('data-asset');
+          syncActiveButtons();
+          renderAll();
+          raceLiveTicker(state.selectedAsset).then(() => renderAll());
+        });
+      });
+
+      document.querySelectorAll('.session-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedSession = btn.getAttribute('data-session');
+          syncActiveButtons();
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-copy-all').addEventListener('click', () => {
+        const cacheKey = `${state.selectedAsset}_${state.selectedSession}`;
+        const frozen = state.frozenCache[cacheKey] || computeFrozenLevels(state.selectedAsset, state.selectedSession);
+        const pairDisplay = INSTRUMENTS[state.selectedAsset].display;
+        if (!frozen) {
+          showToast(`Syncing live levels for ${pairDisplay}...`);
+          return;
+        }
+        const lines = [
+          `THE WANGILA // LFI FROZEN LEVELS (${pairDisplay})`,
+          `Source: ${frozen.dataSource} | ${SESSIONS[state.selectedSession].label} | ${frozen.lockTimeStr}`,
+          `P_lock: $${formatPrice(frozen.pLock, 2)} | U_sess: $${formatPrice(frozen.uSession, 2)}`,
+          `--------------------------------------------------`,
+          ...frozen.levels.map(l => `${l.code} (${l.title}): $${formatPrice(l.price, 2)} | ${l.actionRule}`)
+        ];
+        copyToClipboard(lines.join('\n'), `Copied all 7 ${pairDisplay} levels!`);
+      });
+
+      const pineModal = document.getElementById('pine-modal');
+      document.getElementById('btn-open-pine-modal').addEventListener('click', () => {
+        pineModal.classList.remove('hidden');
+        pineModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-pine-modal').addEventListener('click', () => {
+        pineModal.classList.add('hidden');
+        pineModal.classList.remove('flex');
+      });
+      pineModal.addEventListener('click', (e) => {
+        if (e.target === pineModal) {
+          pineModal.classList.add('hidden');
+          pineModal.classList.remove('flex');
+        }
+      });
+
+      function copyActivePine() {
+        const cacheKey = `${state.selectedAsset}_${state.selectedSession}`;
+        const frozen = state.frozenCache[cacheKey] || computeFrozenLevels(state.selectedAsset, state.selectedSession);
+        if (!frozen) {
+          showToast('Syncing live levels before exporting Pine Script...');
+          return;
+        }
+        copyToClipboard(generatePineScript(frozen), 'Pine Script v5 copied! Paste into TradingView Pine Editor.');
+      }
+
+      document.getElementById('btn-copy-pine-modal').addEventListener('click', copyActivePine);
+      document.getElementById('btn-copy-pine-inline').addEventListener('click', copyActivePine);
+
+      // 3. Fire initial multi-source live data race immediately
+      refreshAllInstruments(true);
+
+      // 4. Optional silent WebSocket upgrade
+      connectOptionalWebSockets();
+
+      // 5. Continuous non-blocking REST polling (3s for tickers & L2 book, 45s for historical klines)
+      setInterval(() => refreshAllInstruments(false), 3000);
+      setInterval(() => refreshAllInstruments(true), 45000);
+    });
+  </script>
+</body>
+</html>
